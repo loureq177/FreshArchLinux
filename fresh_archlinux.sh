@@ -334,7 +334,6 @@ optimize_base_boot_params() {
         rd.udev.log_level=3
         nowatchdog
         audit=0
-        tsc=reliable
         split_lock_detect=off
         mitigations=off
         console=tty1
@@ -355,6 +354,9 @@ optimize_base_boot_params() {
     # Tried for the black screen before the lock: on this APU (DCN 2.1) the first mode set
     # still took 0.84 s with it.
     _remove_kernel_params amdgpu.seamless
+    # tsc=reliable skipped the TSC check on resume: after one, CPU 0 ran 453 ms behind the rest,
+    # time went backwards between cores and Chromium's network service crashed on its CHECKs.
+    _remove_kernel_params tsc
 
     # nowatchdog only stops the kernel's lockup detectors; the chipset's hardware
     # watchdog (sp5100_tco on this AMD board) is a module of its own.
