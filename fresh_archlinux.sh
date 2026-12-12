@@ -46,7 +46,6 @@ main() {
     optimize_mkinitcpio
     optimize_amdgpu_load
     optimize_bootloader_timeout
-    optimize_boot_without_dgpu
 
     # -- Configurations -----------
     configure_uki_preset
@@ -123,7 +122,7 @@ welcome_message() {
     echo " 2. Install:   .files, desktop, personal scripts and timers, packages"
     echo " 3. Fix:       brightness, lofree fn keys, touchpad"
     echo " 4. Optimize:  boot params, nvidia rtd3, mkinitcpio, amdgpu load, bootloader timeout + default,"
-    echo "               UKI started by the firmware, reboots through kexec, boots without the dGPU"
+    echo "               UKI started by the firmware, reboots through kexec"
     echo " 5. Configure: UKI, wifi, kanata, daemons, GPU wait, fast shutdown, firewall,"
     echo "               multi-GPU, tty font"
     echo " 6. Clean up"
@@ -174,7 +173,7 @@ mount_external_home() {
 
 # The lib32-* packages live in multilib, which a fresh pacman.conf ships commented out.
 enable_multilib() {
-    if pacman-conf --repo-list | grep -qx multilib; then
+    if grep -qx multilib < <(pacman-conf --repo-list); then
         _log_info "multilib already enabled - skipping."
         return 0
     fi
@@ -368,13 +367,16 @@ optimize_base_boot_params() {
 }
 
 # Enables NVIDIA RTD3 dynamic power management, fine-grained (0x02): since 620.70 the default
-# 0x03 reads "Disabled by default" here; the udev rules let runtime PM and D3cold reach the dGPU.
+# 0x03 reads "Disabled by default" here; fbdev=0 keeps nvidia-drm from pinning an fb1 console
+# framebuffer in VRAM on the first external monitor hotplug (fb0 on the iGPU owns the tty),
+# which otherwise keeps the dGPU out of D3cold after the monitor is unplugged.
 optimize_nvidia_rtd3() {
     _log_info "Configuring NVIDIA RTD3 (Dynamic Power Management)..."
     sudo tee /etc/modprobe.d/nvidia.conf >/dev/null <<'EOF'
 options nvidia NVreg_DynamicPowerManagement=0x02
 options nvidia NVreg_RegistryDwords="EnableBrightnessControl=0"
 options nvidia NVreg_PreserveVideoMemoryAllocations=1
+options nvidia_drm fbdev=0
 EOF
     sudo tee /etc/udev/rules.d/80-nvidia-pm.rules >/dev/null <<'EOF'
 ACTION=="bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030000", TEST=="power/control", ATTR{power/control}="auto"
@@ -637,7 +639,8 @@ configure_keyboard() {
 Description=kanata: the keys of ~/.config/kanata/kanata.kbd
 
 [Service]
-ExecStart=/usr/bin/kanata --nodelay --cfg $HOME/.config/kanata/kanata.kbd
+# Its 2 s delay is kept: v1.13.0-prerelease-1 misses a keyboard that appears during its first scan (fixed upstream in 2e782fc, #2219).
+ExecStart=/usr/bin/kanata --cfg $HOME/.config/kanata/kanata.kbd
 Restart=on-failure
 RestartSec=1
 
@@ -722,18 +725,6 @@ configure_daemons() {
     _log_ok "Daemons configured."
 }
 
-# Boots without the dGPU from now on: the autologin waits for amdgpu alone (2.8 s into the
-# boot instead of nvidia-drm's 4.1 s), and no D3cold dims the panel later. The desktop's power
-# menu switches it back for the dock ("Reboot with dGPU"), until "Reboot without dGPU".
-optimize_boot_without_dgpu() {
-    if [ ! -w /var/lib/dgpu/mode ]; then
-        _log_warn "No /var/lib/dgpu/mode (the desktop's installer makes it): keeping the dGPU."
-        return 0
-    fi
-    echo off >/var/lib/dgpu/mode
-    _log_ok "The next boots go without the dGPU."
-}
-
 # Holds the tty1 autologin (set up by the desktop) until both DRM symlinks exist:
 # Hyprland starts right after login and would otherwise miss a GPU.
 configure_gpu_wait() {
@@ -742,8 +733,6 @@ configure_gpu_wait() {
     sudo tee /usr/local/bin/wait-for-gpus >/dev/null <<'EOF'
 #!/bin/sh
 links=$(grep -o 'dri/[a-z-]*' /etc/udev/rules.d/99-hyprland-gpus.rules 2>/dev/null | sort -u)
-# A boot without the dGPU (the desktop's dgpu-mode.service) has only the iGPU to wait for.
-[ -e /run/modprobe.d/dgpu-off.conf ] && links=$(echo "$links" | grep -v nvidia)
 i=0
 while [ "$i" -lt 200 ]; do
     ready=1

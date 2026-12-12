@@ -54,6 +54,10 @@ load helpers
     mkdir -p "$home/.config"
     cp -r "$dotfiles" "$home/.config/hypr"
     cp "$REPO/home/.config/hypr/local.lua" "$home/.config/hypr/local.lua"
+    # Hyprland 0.57.2's --verify-config segfaults on any hl.timer.
+    echo 'hl.timer(function() end, { timeout = 100, type = "repeat" })' >"$BATS_TEST_TMPDIR/timer.lua"
+    env XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR" timeout 30 Hyprland --verify-config --config "$BATS_TEST_TMPDIR/timer.lua" >/dev/null 2>&1 ||
+        skip "this Hyprland's --verify-config crashes on hl.timer"
     run env HOME="$home" XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR" timeout 30 Hyprland --verify-config --config "$home/.config/hypr/hyprland.lua"
     [[ "$output" == *"config ok"* ]] || fail "$output"
 }
