@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Wi-Fi off at bedtime, back at 07:00. `bedtime get` prints the time and the default,
-# `bedtime set HH:MM` changes it (the shell's settings), `bedtime set` goes back to the default.
+# Bedtime routine: dims the screen, warms colors (hyprsunset), and shows a
+# sticky notification at bedtime; restores at 07:00. Wi-Fi stays on.
+# `bedtime get` prints the time and the default, `bedtime set HH:MM` changes it
+# (the shell's settings), `bedtime set` goes back to the default.
 set -euo pipefail
 
 DEFAULT="21:30"
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/bedtime.conf"
 DROPIN="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/bedtime.timer.d/time.conf"
-MARKER="${XDG_STATE_HOME:-$HOME/.local/state}/bedtime/wifi-off"
+MARKER="${XDG_STATE_HOME:-$HOME/.local/state}/bedtime/active"
 TIME_RE='^([01]?[0-9]|2[0-3]):[0-5][0-9]$'
 
 BEDTIME="$DEFAULT"
@@ -45,29 +47,37 @@ set)
 esac
 
 notify_bed() {
+    local urgency="$1" timeout_ms="$2" body="$3"
     notify-send \
         --app-name "Bedtime" \
-        -t 5000 "Bedtime" \
+        -u "$urgency" \
+        -t "$timeout_ms" "Bedtime" \
         -i "weather-clear-night" \
-        "$1" 2>/dev/null || true
+        "$body" 2>/dev/null || true
 }
 
-set_wifi() {
-    local current
-    current="$(timeout 5 nmcli radio wifi 2>/dev/null || echo unknown)"
+set_bedtime_mode() {
     case "$1" in
-    off)
-        if [ "$current" = "enabled" ]; then
-            timeout 5 nmcli radio wifi off 2>/dev/null || return 0
+    on)
+        [ -f "$MARKER" ] && return 0
+        local applied=0
+        if brightnessctl -s set 15% >/dev/null 2>&1; then
+            applied=1
+        fi
+        if hyprctl hyprsunset temperature 2500 >/dev/null 2>&1; then
+            hyprctl hyprsunset gamma 80 >/dev/null 2>&1 || true
+            applied=1
+        fi
+        if [ "$applied" -eq 1 ]; then
             mkdir -p "$(dirname "$MARKER")"
             : >"$MARKER"
         fi
         ;;
-    on)
+    off)
         [ -f "$MARKER" ] || return 0
-        if [ "$current" != "enabled" ]; then
-            timeout 5 nmcli radio wifi on 2>/dev/null || return 0
-        fi
+        brightnessctl -r >/dev/null 2>&1 || true
+        hyprctl hyprsunset identity >/dev/null 2>&1 || true
+        hyprctl hyprsunset gamma 100 >/dev/null 2>&1 || true
         rm -f "$MARKER"
         ;;
     esac
@@ -78,12 +88,12 @@ curfew=$(minutes "$BEDTIME")
 
 if [ "$now" -ge "$curfew" ]; then
     if [ "$now" -lt $((curfew + 15)) ]; then
-        notify_bed "WiFi has been turned off."
+        notify_bed critical 0 "Time to sleep. Save your work — Wi-Fi stays on."
     fi
-    set_wifi "off"
+    set_bedtime_mode "on"
 elif [ "$now" -ge $((curfew - 15)) ]; then
-    notify_bed "WiFi will turn off in $((curfew - now)) minutes."
-    set_wifi "on"
+    notify_bed normal 5000 "Bedtime in $((curfew - now)) minutes — wrap up."
+    set_bedtime_mode "off"
 else
-    set_wifi "on"
+    set_bedtime_mode "off"
 fi

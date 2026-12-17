@@ -13,74 +13,83 @@ setup() {
 
 # --- bedtime -----------------------------------------------------------------
 
-wifi() {
-    echo "$1" >"$SANDBOX/wifi"
-    stub nmcli "[[ \"\$*\" == 'radio wifi' ]] && cat '$SANDBOX/wifi'; true"
+display_stubs() {
+    stub brightnessctl
+    stub hyprctl
 }
-BED_MARKER() { echo "$HOME/.local/state/bedtime/wifi-off"; }
+BED_MARKER() { echo "$HOME/.local/state/bedtime/active"; }
 
-@test "bedtime 21:20: warns and leaves wifi alone" {
+@test "bedtime 21:20: warns and leaves display alone" {
     fake_time 21 20
-    wifi enabled
+    display_stubs
     sut "$BIN/bedtime"
     assert_status 0
-    assert_call_like "WiFi will turn off in 10 minutes."
-    refute_call_like "nmcli radio wifi off"
+    assert_call_like "Bedtime in 10 minutes — wrap up."
+    refute_call_like "brightnessctl"
+    refute_call_like "hyprctl"
 }
 
-@test "bedtime 21:30: turns wifi off, announces it and remembers doing so" {
+@test "bedtime 21:30: dims, warms, notifies critically and remembers doing so" {
     fake_time 21 30
-    wifi enabled
+    display_stubs
     sut "$BIN/bedtime"
     assert_status 0
-    assert_call "nmcli radio wifi off"
-    assert_call_like "WiFi has been turned off."
+    assert_call "brightnessctl -s set 15%"
+    assert_call "hyprctl hyprsunset temperature 2500"
+    assert_call "hyprctl hyprsunset gamma 80"
+    assert_call_like "Time to sleep. Save your work — Wi-Fi stays on."
     [[ -f "$(BED_MARKER)" ]]
 }
 
-@test "bedtime 23:30: turns wifi off without another notification" {
+@test "bedtime 23:30: applies once without another notification" {
     fake_time 23 30
-    wifi enabled
+    display_stubs
     sut "$BIN/bedtime"
     assert_status 0
-    assert_call "nmcli radio wifi off"
+    assert_call "brightnessctl -s set 15%"
     refute_call_like "notify-send"
 }
 
-@test "bedtime 21:30: does not claim a wifi the user had already switched off" {
-    fake_time 22 00
-    wifi disabled
+@test "bedtime 23:30: does not re-dim if already active" {
+    fake_time 23 30
+    display_stubs
+    mkdir -p "$(dirname "$(BED_MARKER)")"
+    : >"$(BED_MARKER)"
     sut "$BIN/bedtime"
     assert_status 0
-    refute_call_like "nmcli radio wifi off"
-    [[ ! -e "$(BED_MARKER)" ]]
+    refute_call_like "brightnessctl"
+    refute_call_like "hyprctl"
 }
 
-@test "bedtime 07:00: turns wifi back on only if bedtime turned it off" {
+@test "bedtime 07:00: restores display only if bedtime activated it" {
     fake_time 07 00
-    wifi disabled
+    display_stubs
     sut "$BIN/bedtime"
     assert_status 0
-    refute_call_like "nmcli radio wifi on"
+    refute_call_like "brightnessctl"
+    refute_call_like "hyprctl"
 
     mkdir -p "$(dirname "$(BED_MARKER)")"
     : >"$(BED_MARKER)"
     sut "$BIN/bedtime"
     assert_status 0
-    assert_call "nmcli radio wifi on"
+    assert_call "brightnessctl -r"
+    assert_call "hyprctl hyprsunset identity"
+    assert_call "hyprctl hyprsunset gamma 100"
     [[ ! -e "$(BED_MARKER)" ]]
 }
 
 @test "bedtime: copes with 08 and 09 (not octal)" {
     fake_time 08 09
-    wifi enabled
+    display_stubs
     sut "$BIN/bedtime"
     assert_status 0
 }
 
-@test "bedtime: survives a missing NetworkManager" {
+@test "bedtime: survives missing brightnessctl and hyprctl" {
     fake_time 22 00
-    stub nmcli 'exit 1'
+    stub brightnessctl 'exit 1'
+    stub hyprctl 'exit 1'
     sut "$BIN/bedtime"
     assert_status 0
     [[ ! -e "$(BED_MARKER)" ]]
@@ -96,9 +105,9 @@ BED_MARKER() { echo "$HOME/.local/state/bedtime/wifi-off"; }
     assert_call "systemctl --user restart bedtime.timer"
 
     fake_time 21 40
-    wifi enabled
+    display_stubs
     sut "$BIN/bedtime"
-    refute_call_like "nmcli radio wifi off"
+    refute_call_like "brightnessctl"
     sut "$BIN/bedtime" get
     [[ "$output" == $'22:00\n21:30' ]]
 }
