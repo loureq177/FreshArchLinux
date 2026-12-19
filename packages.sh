@@ -46,7 +46,6 @@ APP_PKGS=(
     pinta
     podman
     prusa-slicer
-    rclone
     speedtest-cli
     vortix
     texlive-binextra
