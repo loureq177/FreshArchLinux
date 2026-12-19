@@ -230,14 +230,18 @@ fix_display_brightness() {
     _log_ok "Brightness boot parameters applied."
 }
 
-# Fixes Lofree keyboard function keys by setting hid_apple fnmode parameter.
+# Fixes Lofree keyboard function keys by setting hid_apple fnmode=2 (F1-F12 by default).
 fix_fn_keys_lofree() {
     _log_info "Fixing Lofree function keys..."
+    sudo tee /etc/modprobe.d/hid_apple.conf >/dev/null <<'EOF'
+# Lofree 2.4G/BT receiver exposes Apple VID:PID 05ac:024f; default top row to F1-F12.
+options hid_apple fnmode=2
+EOF
     if [ -d "/sys/module/hid_apple" ]; then
         echo 2 | sudo tee /sys/module/hid_apple/parameters/fnmode >/dev/null
-        _log_ok "hid_apple fnmode set to 2 (runtime)"
+        _log_ok "hid_apple fnmode set to 2 (runtime + modprobe.d)"
     else
-        _log_warn "hid_apple module not loaded. Is the keyboard connected?"
+        _log_warn "hid_apple module not loaded; persisted in /etc/modprobe.d/hid_apple.conf"
     fi
     _add_kernel_params "hid_apple.fnmode=2"
 }
