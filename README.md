@@ -46,9 +46,9 @@ to the links of `.files` and `desktop`:
   `legion-backlight --once` does it by hand.
 - `hypr/local.lua`: this laptop for the desktop's Hyprland config: Polish layout
   with Alt and Super swapped, the panel and the monitors at home and at work.
-- `bedtime` and its timer: dims the screen (15%), warms colors (2500 K / gamma 80%),
-  and sends a sticky critical notification at 21:30 (the shell's settings change it,
-  `bedtime set HH:MM`); restores at 07:00. Wi-Fi stays on.
+- `bedtime` and its timer: dims the screen (15%) and sends a sticky critical
+  notification at 21:30 (the shell's settings change it, `bedtime set HH:MM`);
+  restores at 07:00.
 - `mesa-egl` and `dgpu-run`: the session's shell keeps to the iGPU's EGL
   (`quickshell.service.d/mesa-egl.conf` starts it through `mesa-egl`), and
   `dgpu-run` runs a program on the NVIDIA card despite the iGPU pin of the

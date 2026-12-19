@@ -15,7 +15,6 @@ setup() {
 
 display_stubs() {
     stub brightnessctl
-    stub hyprctl
 }
 BED_MARKER() { echo "$HOME/.local/state/bedtime/active"; }
 
@@ -26,18 +25,15 @@ BED_MARKER() { echo "$HOME/.local/state/bedtime/active"; }
     assert_status 0
     assert_call_like "Bedtime in 10 minutes — wrap up."
     refute_call_like "brightnessctl"
-    refute_call_like "hyprctl"
 }
 
-@test "bedtime 21:30: dims, warms, notifies critically and remembers doing so" {
+@test "bedtime 21:30: dims, notifies critically and remembers doing so" {
     fake_time 21 30
     display_stubs
     sut "$BIN/bedtime"
     assert_status 0
     assert_call "brightnessctl -s set 15%"
-    assert_call "hyprctl hyprsunset temperature 2500"
-    assert_call "hyprctl hyprsunset gamma 80"
-    assert_call_like "Time to sleep. Save your work — Wi-Fi stays on."
+    assert_call_like "Time to sleep. Save your work."
     [[ -f "$(BED_MARKER)" ]]
 }
 
@@ -58,7 +54,6 @@ BED_MARKER() { echo "$HOME/.local/state/bedtime/active"; }
     sut "$BIN/bedtime"
     assert_status 0
     refute_call_like "brightnessctl"
-    refute_call_like "hyprctl"
 }
 
 @test "bedtime 07:00: restores display only if bedtime activated it" {
@@ -67,15 +62,12 @@ BED_MARKER() { echo "$HOME/.local/state/bedtime/active"; }
     sut "$BIN/bedtime"
     assert_status 0
     refute_call_like "brightnessctl"
-    refute_call_like "hyprctl"
 
     mkdir -p "$(dirname "$(BED_MARKER)")"
     : >"$(BED_MARKER)"
     sut "$BIN/bedtime"
     assert_status 0
     assert_call "brightnessctl -r"
-    assert_call "hyprctl hyprsunset identity"
-    assert_call "hyprctl hyprsunset gamma 100"
     [[ ! -e "$(BED_MARKER)" ]]
 }
 
@@ -86,10 +78,9 @@ BED_MARKER() { echo "$HOME/.local/state/bedtime/active"; }
     assert_status 0
 }
 
-@test "bedtime: survives missing brightnessctl and hyprctl" {
+@test "bedtime: survives missing brightnessctl" {
     fake_time 22 00
     stub brightnessctl 'exit 1'
-    stub hyprctl 'exit 1'
     sut "$BIN/bedtime"
     assert_status 0
     [[ ! -e "$(BED_MARKER)" ]]
