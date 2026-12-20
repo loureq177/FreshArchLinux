@@ -1,7 +1,6 @@
 # shellcheck shell=bash disable=SC2034
 SYSTEM_PKGS=(
     amd-ucode
-    bluez
     bluez-utils
     cups-pdf
     cups-pk-helper
@@ -65,4 +64,5 @@ MISC_PKGS=(
     espeak-ng
     jre-openjdk
     speech-dispatcher
+    tesseract-data-pol
 )

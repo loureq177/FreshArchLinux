@@ -6,6 +6,16 @@ return {
 		options = "altwin:swap_lalt_lwin",
 	},
 
+	env = function(set)
+		set("OCR_LANG", "pol+eng")
+	end,
+
+	binds = function(bind, exec)
+		-- The Legion's PrtSc without Fn in hotkey mode: KEY_SELECTIVE_SCREENSHOT, no keysym.
+		bind("code:642", "Screenshot", exec("~/.local/bin/screenshot region"))
+		bind("SHIFT + code:642", "Screenshot of the screen", exec("~/.local/bin/screenshot fullscreen"))
+	end,
+
 	laptop = { output = "desc:BOE 0x0998" },
 
 	-- `laptop`: where the panel goes while this monitor is connected. Under the
