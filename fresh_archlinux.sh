@@ -52,6 +52,7 @@ main() {
     optimize_reboot_kexec
     optimize_direct_uki_boot
     configure_wifi_backend
+    configure_dns
     configure_keyboard
     configure_daemons
     configure_gpu_wait
@@ -630,6 +631,15 @@ configure_wifi_backend() {
     _log_ok "NetworkManager wifi backend set to iwd."
 }
 
+# Routes NetworkManager DNS through systemd-resolved so Tailscale MagicDNS and DHCP never fight over /etc/resolv.conf.
+configure_dns() {
+    sudo mkdir -p /etc/NetworkManager/conf.d
+    printf '[main]\ndns=systemd-resolved\n' | sudo tee /etc/NetworkManager/conf.d/dns.conf >/dev/null
+    sudo systemctl enable --now systemd-resolved.service
+    sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+    _log_ok "DNS routed through systemd-resolved."
+}
+
 # kanata on every keyboard with .files' kanata.kbd, the Mac's too (Caps Lock: Esc tapped,
 # Ctrl held; Tab held: hjkl are arrows). keyd, which did Caps Lock before, goes.
 configure_keyboard() {
@@ -669,6 +679,7 @@ configure_daemons() {
         podman.socket
         ufw.service
         NetworkManager.service
+        systemd-resolved.service
         bluetooth.service
         tailscaled.service
         upower.service
