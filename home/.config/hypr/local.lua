@@ -35,8 +35,9 @@ return {
 		{ output = "desc:Hewlett Packard HP E231 6CM3252T9W", position = "1920x0" },
 	},
 
-	-- Default Legion internal mic level (verified on live input meter).
+	-- Pin Legion internal ALC287 mic to 36% (+30 dB Capture, 0 dB Boost, +3.4 dB SW)
+	-- directly by ALSA node so the noise-canceled virtual source stays at unity (100%).
 	autostart = {
-		"wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 0.36",
+		"pactl set-source-volume alsa_input.pci-0000_06_00.6.analog-stereo 36%",
 	},
 }
