@@ -26,9 +26,9 @@ load helpers
     [[ -z "$dups" ]] || fail "listed more than once:" "$dups"
 }
 
-@test "no package is listed both here and in the desktop or .files" {
-    local dotfiles="$HOME/Projects/desktop"
-    [[ -d "$dotfiles" ]] || skip "desktop is not checked out at ~/Projects/desktop"
+@test "no package is listed both here and in hal or .files" {
+    local dotfiles="$HOME/Projects/hal"
+    [[ -d "$dotfiles" ]] || skip "hal is not checked out at ~/Projects/hal"
     local both
     both="$(comm -12 \
         <(bash -c 'source "$1"; printf "%s\n" "${SYSTEM_PKGS[@]}" "${GPU_PKGS[@]}" "${APP_PKGS[@]}" "${MISC_PKGS[@]}"' _ "$REPO/packages.sh" | sort -u) \
@@ -46,9 +46,9 @@ load helpers
     done
 }
 
-@test "this laptop's local.lua loads in the desktop's Hyprland config" {
-    local dotfiles="$HOME/Projects/desktop/home/.config/hypr"
-    [[ -f "$dotfiles/hyprland.lua" ]] || skip "desktop is not checked out at ~/Projects/desktop"
+@test "this laptop's local.lua loads in hal's Hyprland config" {
+    local dotfiles="$HOME/Projects/hal/home/.config/hypr"
+    [[ -f "$dotfiles/hyprland.lua" ]] || skip "hal is not checked out at ~/Projects/hal"
     need Hyprland
     local home="$BATS_TEST_TMPDIR/home"
     mkdir -p "$home/.config"
