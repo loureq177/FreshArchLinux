@@ -10,7 +10,7 @@ BLUE='\033[0;34m'
 NC='\033[0m'
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DESKTOP_DIR="$HOME/Projects/desktop"
+HAL_DIR="$HOME/Projects/hal"
 
 source "$SCRIPT_DIR/packages.sh"
 
@@ -120,7 +120,7 @@ welcome_message() {
 
     echo -e "${BLUE}=== ACTION PLAN ===${NC}"
     echo " 1. Mount external home"
-    echo " 2. Install:   .files, desktop, personal scripts and timers, packages"
+    echo " 2. Install:   .files, hal, personal scripts and timers, packages"
     echo " 3. Fix:       brightness, lofree fn keys, touchpad"
     echo " 4. Optimize:  boot params, nvidia rtd3, mkinitcpio, amdgpu load, bootloader timeout + default,"
     echo "               UKI started by the firmware, reboots through kexec"
@@ -184,22 +184,22 @@ enable_multilib() {
     _log_ok "multilib enabled."
 }
 
-# Clones desktop (unless already present) and runs its installer, which clones and
+# Clones hal (unless already present) and runs its installer, which clones and
 # installs .files too: the packages, /etc files, autologin, the terminal and the
 # login shell. Everything after this step can rely on stow.
 install_dotfiles() {
-    _log_info "Installing .files and desktop..."
+    _log_info "Installing .files and hal..."
     command -v git &>/dev/null || sudo pacman -S --needed --noconfirm git
-    [ -d "$DESKTOP_DIR" ] || git clone https://github.com/loureq177/desktop.git "$DESKTOP_DIR"
-    bash "$DESKTOP_DIR/install.sh"
-    _log_ok ".files and desktop installed."
+    [ -d "$HAL_DIR" ] || git clone https://github.com/loureq177/hal.git "$HAL_DIR"
+    bash "$HAL_DIR/install.sh"
+    _log_ok ".files and hal installed."
 }
 
 # The official ones, SKlauncher and kanata from home/.local/share/pkgbuilds (linked by install_personal_home).
 install_packages() {
     _log_info "Installing all packages..."
     local name
-    source "$DESKTOP_DIR/home/.local/lib/dotfiles/pkgbuilds.sh"
+    source "$HAL_DIR/home/.local/lib/dotfiles/pkgbuilds.sh"
     pacman -Q sklauncher &>/dev/null || pkgbuild_install sklauncher "$(pkgbuild_latest sklauncher 2>/dev/null || true)"
     pacman -Q kanata &>/dev/null || pkgbuild_install kanata
     sudo pacman -S --noconfirm --needed "${SYSTEM_PKGS[@]}" "${GPU_PKGS[@]}" "${APP_PKGS[@]}" "${MISC_PKGS[@]}"

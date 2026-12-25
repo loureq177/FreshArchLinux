@@ -9,12 +9,12 @@ deploy my environment on my specific hardware.
 It is the private part of my setup. The public parts are
 
 - [`loureq177/.files`](https://github.com/loureq177/.files) (terminal configs)
-- [`loureq177/desktop`](https://github.com/loureq177/desktop) (the Hyprland
+- [`loureq177/hal`](https://github.com/loureq177/hal) (the Hyprland + Quickshell
   desktop).
 
 ## Features
 
-- **Installations:** enables `multilib`, clones `.files` and `desktop` and runs
+- **Installations:** enables `multilib`, clones `.files` and `hal` and runs
   their installers, links `home/` into `~`, then installs `packages.sh`,
   SKlauncher and kanata from `home/.local/share/pkgbuilds` (no AUR).
 - **Fixes:** Kernel parameters for Lenovo Legion touchpads, Lofree Fn keys, and NVIDIA/AMD hybrid brightness.
@@ -35,7 +35,7 @@ It is the private part of my setup. The public parts are
 ## `home/`
 
 A [GNU Stow](https://www.gnu.org/software/stow/) package, linked into `~` next
-to the links of `.files` and `desktop`:
+to the links of `.files` and `hal`:
 
 - `rclone-sync` and its timer: mirrors `~` to my cloud remote once a day. Source
   and remote can be overridden in `~/.config/rclone/backup.conf` (see
@@ -51,8 +51,8 @@ to the links of `.files` and `desktop`:
   restores at 07:00.
 - `mesa-egl` and `dgpu-run`: the session's shell keeps to the iGPU's EGL
   (`quickshell.service.d/mesa-egl.conf` starts it through `mesa-egl`), and
-  `dgpu-run` runs a program on the NVIDIA card despite the iGPU pin of the
-  desktop's `env.lua`.
+  `dgpu-run` runs a program on the NVIDIA card despite the iGPU pin of
+  `hal`'s `hyprland.lua`.
 
 After changing what is in `home/`:
 
