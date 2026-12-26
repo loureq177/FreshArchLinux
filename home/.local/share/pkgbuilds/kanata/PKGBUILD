@@ -13,7 +13,7 @@ _tag="v${pkgver/rc/-prerelease-}"
 source=("kanata-$pkgver.zip::$url/releases/download/$_tag/linux-binaries-x64.zip")
 sha256sums=('40fea30cccbaa3fe8698eec80112b297602d55e49fee29a41480742f07d1cdd6')
 
-# The newest release (sysupdate asks).
+# The newest release (install/user.sh asks).
 _latest() {
     curl -fsSI --max-time 15 -o /dev/null -w '%{redirect_url}' "$url/releases/latest" | sed -nE 's#.*/tag/v?##p'
 }
