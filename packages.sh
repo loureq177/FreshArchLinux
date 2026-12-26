@@ -39,6 +39,7 @@ APP_PKGS=(
     bazaar
     discord
     freecad
+    googleworkspace-cli
     jolt
     libreoffice-fresh-pl
     php
