@@ -6,7 +6,6 @@ Description=Timer for bedtime routine
 OnCalendar=*-*-* 21:15:00
 OnCalendar=*-*-* 21:25:00
 OnCalendar=*-*-* 21:30:00
-OnCalendar=*-*-* 07:00:00
 Persistent=true
 
 [Install]

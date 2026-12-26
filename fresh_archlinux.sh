@@ -706,7 +706,7 @@ configure_daemons() {
         pipewire.service         # audio
         pipewire-pulse.service   # audio
         rclone-sync.timer        # my own cloud sync daemon (home/)
-        bedtime.timer            # bedtime screen cue (home/)
+        bedtime.timer            # bedtime reminder (home/)
         legion-backlight.service # undoes the firmware's panel dimming (home/)
         jolt.service             # battery history: charges and discharges
     )

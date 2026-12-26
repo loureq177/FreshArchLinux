@@ -13,77 +13,37 @@ setup() {
 
 # --- bedtime -----------------------------------------------------------------
 
-display_stubs() {
-    stub brightnessctl
-}
-BED_MARKER() { echo "$HOME/.local/state/bedtime/active"; }
-
 @test "bedtime 21:20: warns and leaves display alone" {
     fake_time 21 20
-    display_stubs
+    stub brightnessctl
     sut "$BIN/bedtime"
     assert_status 0
     assert_call_like "Bedtime in 10 minutes — wrap up."
     refute_call_like "brightnessctl"
 }
 
-@test "bedtime 21:30: dims, notifies critically and remembers doing so" {
+@test "bedtime 21:30: notifies critically without dimming display" {
     fake_time 21 30
-    display_stubs
+    stub brightnessctl
     sut "$BIN/bedtime"
     assert_status 0
-    assert_call "brightnessctl -s set 15%"
     assert_call_like "Time to sleep. Save your work."
-    [[ -f "$(BED_MARKER)" ]]
+    refute_call_like "brightnessctl"
 }
 
-@test "bedtime 23:30: applies once without another notification" {
+@test "bedtime 23:30: quiet after the curfew window" {
     fake_time 23 30
-    display_stubs
+    stub brightnessctl
     sut "$BIN/bedtime"
     assert_status 0
-    assert_call "brightnessctl -s set 15%"
     refute_call_like "notify-send"
-}
-
-@test "bedtime 23:30: does not re-dim if already active" {
-    fake_time 23 30
-    display_stubs
-    mkdir -p "$(dirname "$(BED_MARKER)")"
-    : >"$(BED_MARKER)"
-    sut "$BIN/bedtime"
-    assert_status 0
     refute_call_like "brightnessctl"
-}
-
-@test "bedtime 07:00: restores display only if bedtime activated it" {
-    fake_time 07 00
-    display_stubs
-    sut "$BIN/bedtime"
-    assert_status 0
-    refute_call_like "brightnessctl"
-
-    mkdir -p "$(dirname "$(BED_MARKER)")"
-    : >"$(BED_MARKER)"
-    sut "$BIN/bedtime"
-    assert_status 0
-    assert_call "brightnessctl -r"
-    [[ ! -e "$(BED_MARKER)" ]]
 }
 
 @test "bedtime: copes with 08 and 09 (not octal)" {
     fake_time 08 09
-    display_stubs
     sut "$BIN/bedtime"
     assert_status 0
-}
-
-@test "bedtime: survives missing brightnessctl" {
-    fake_time 22 00
-    stub brightnessctl 'exit 1'
-    sut "$BIN/bedtime"
-    assert_status 0
-    [[ ! -e "$(BED_MARKER)" ]]
 }
 
 @test "bedtime set 22:00: moves the curfew and the timer's times" {
@@ -92,11 +52,12 @@ BED_MARKER() { echo "$HOME/.local/state/bedtime/active"; }
     assert_status 0
     [[ "$(cat "$HOME/.config/bedtime.conf")" == "BEDTIME=22:00" ]]
     grep -qx 'OnCalendar=\*-\*-\* 21:45:00' "$HOME/.config/systemd/user/bedtime.timer.d/time.conf"
-    grep -qx 'OnCalendar=\*-\*-\* 07:00:00' "$HOME/.config/systemd/user/bedtime.timer.d/time.conf"
+    grep -qx 'OnCalendar=\*-\*-\* 22:00:00' "$HOME/.config/systemd/user/bedtime.timer.d/time.conf"
+    ! grep -q '07:00:00' "$HOME/.config/systemd/user/bedtime.timer.d/time.conf"
     assert_call "systemctl --user restart bedtime.timer"
 
     fake_time 21 40
-    display_stubs
+    stub brightnessctl
     sut "$BIN/bedtime"
     refute_call_like "brightnessctl"
     sut "$BIN/bedtime" get
