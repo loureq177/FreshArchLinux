@@ -857,15 +857,18 @@ clean_dot_desktop() {
     _log_ok "Desktop files hidden."
 }
 
-# Runs the sysclean script to remove orphaned packages and package cache.
+# Runs hal's sysclean helper to remove orphaned packages and package cache.
 cleanup() {
     _log_info "Cleaning up..."
     local PATH="$HOME/.local/bin:$PATH"
-    if command -v sysclean &>/dev/null; then
-        sysclean
+    if command -v hal &>/dev/null; then
+        hal clean
+        _log_ok "System cleanup complete."
+    elif [[ -x "$HOME/.local/libexec/hal/sysclean" ]]; then
+        "$HOME/.local/libexec/hal/sysclean"
         _log_ok "System cleanup complete."
     else
-        _log_warn "sysclean not found — skipping."
+        _log_warn "hal clean not found — skipping."
     fi
 }
 
