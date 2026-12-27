@@ -17,7 +17,7 @@ It is the private part of my setup. The public parts are
 - **Installations:** enables `multilib`, clones `.files` and `hal` and runs
   their installers, links `home/` into `~`, then installs `packages.sh`,
   SKlauncher and kanata from `home/.local/share/pkgbuilds` (no AUR).
-- **Fixes:** Kernel parameters for Lenovo Legion touchpads, Lofree Fn keys, and NVIDIA/AMD hybrid brightness.
+- **Fixes:** Kernel parameters for Lenovo Legion touchpads and NVIDIA/AMD hybrid brightness.
 - **Optimizations:** Kernel boot parameters, a slim `mkinitcpio` (with `vfat`
   inside, so `/boot` does not stall the boot, `nvme` loaded by name, and its
   udevd stopped without waiting), the UKI

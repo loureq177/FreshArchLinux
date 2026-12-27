@@ -37,7 +37,6 @@ main() {
 
     # -- Fixes --------------------
     fix_display_brightness
-    fix_fn_keys_lofree
     fix_touchpad
 
     # -- Optimizations ------------
@@ -121,7 +120,7 @@ welcome_message() {
     echo -e "${BLUE}=== ACTION PLAN ===${NC}"
     echo " 1. Mount external home"
     echo " 2. Install:   .files, hal, personal scripts and timers, packages"
-    echo " 3. Fix:       brightness, lofree fn keys, touchpad"
+    echo " 3. Fix:       brightness, touchpad"
     echo " 4. Optimize:  boot params, nvidia rtd3, mkinitcpio, amdgpu load, bootloader timeout + default,"
     echo "               UKI started by the firmware, reboots through kexec"
     echo " 5. Configure: UKI, wifi, kanata, daemons, GPU wait, fast shutdown, firewall,"
@@ -229,22 +228,6 @@ fix_display_brightness() {
     _log_info "Configuring EC (nvidia_wmi_ec) backlight parameters..."
     _add_kernel_params "acpi_backlight=nvidia_wmi_ec" "amdgpu.abmlevel=0" "video.brightness_switch_enabled=0"
     _log_ok "Brightness boot parameters applied."
-}
-
-# Fixes Lofree keyboard function keys by setting hid_apple fnmode=2 (F1-F12 by default).
-fix_fn_keys_lofree() {
-    _log_info "Fixing Lofree function keys..."
-    sudo tee /etc/modprobe.d/hid_apple.conf >/dev/null <<'EOF'
-# Lofree 2.4G/BT receiver exposes Apple VID:PID 05ac:024f; default top row to F1-F12.
-options hid_apple fnmode=2
-EOF
-    if [ -d "/sys/module/hid_apple" ]; then
-        echo 2 | sudo tee /sys/module/hid_apple/parameters/fnmode >/dev/null
-        _log_ok "hid_apple fnmode set to 2 (runtime + modprobe.d)"
-    else
-        _log_warn "hid_apple module not loaded; persisted in /etc/modprobe.d/hid_apple.conf"
-    fi
-    _add_kernel_params "hid_apple.fnmode=2"
 }
 
 # Applies udev rules to fix Lenovo Legion touchpad I2C runtime power management issues.
@@ -664,6 +647,8 @@ EOF
     sudo systemctl daemon-reload
     sudo systemctl enable kanata || _log_warn "Failed to enable kanata."
     sudo systemctl restart kanata || _log_warn "Failed to start kanata."
+    # Lofree 2.4G/BT receiver (05ac:024f) needs hid_apple; preload so hotplug survives kernel upgrades before reboot.
+    echo hid_apple | sudo tee /etc/modules-load.d/hid_apple.conf >/dev/null
     _log_ok "kanata configured."
 }
 
