@@ -61,6 +61,6 @@ rclone sync \
     --verbose || rc=$?
 
 if [ "$rc" -ne 0 ]; then
-    notify-send --app-name "Rclone" -t 5000 "Rclone" -i "dialog-error" "Rclone Sync failed. Check the logs for details"
+    notify-send --app-name "Rclone" -t 5000 "Rclone" -i "dialog-error" "Rclone Sync failed. Check the logs for details" || true
     exit "$rc"
 fi
