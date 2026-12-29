@@ -58,16 +58,16 @@ restore
 # A read with a timeout on this is a sleep without a process.
 exec 3<> <(:)
 
-read -r gpu <"$gpu_file" || gpu=
-read -r active <"$active_file" || active=
-read -r profile <"$profile_file" || profile=
-read -r ac <"$ac_file" || ac=
+read -r gpu <"$gpu_file" 2>/dev/null || gpu=
+read -r active <"$active_file" 2>/dev/null || active=
+read -r profile <"$profile_file" 2>/dev/null || profile=
+read -r ac <"$ac_file" 2>/dev/null || ac=
 while :; do
     gpu_was=$gpu active_was=$active profile_was=$profile ac_was=$ac
-    read -r gpu <"$gpu_file" || gpu=
-    read -r active <"$active_file" || active=
-    read -r profile <"$profile_file" || profile=
-    read -r ac <"$ac_file" || ac=
+    read -r gpu <"$gpu_file" 2>/dev/null || gpu=
+    read -r active <"$active_file" 2>/dev/null || active=
+    read -r profile <"$profile_file" 2>/dev/null || profile=
+    read -r ac <"$ac_file" 2>/dev/null || ac=
     # It dims as the power is cut: within a frame or two of that, then again in case the
     # firmware was not done yet.
     if [[ "$gpu" == suspended && ( "$gpu_was" != suspended || "$active" != "$active_was" ) ]]; then

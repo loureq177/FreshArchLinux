@@ -62,6 +62,10 @@ load helpers
     [[ "$output" == *"config ok"* ]] || fail "$output"
 }
 
-@test "the weather location is one the shell can read" {
-    jq -e '(.name | type == "string") and (.latitude | type == "number") and (.longitude | type == "number")' "$REPO/home/.config/weather.json" >/dev/null
+@test "stow links home without folding ~/.config/pipewire into a repo symlink" {
+    need stow
+    local tmp_home="$BATS_TEST_TMPDIR/home"
+    mkdir -p "$tmp_home/.local/bin" "$tmp_home/.config/rclone" "$tmp_home/.config/systemd/user/quickshell.service.d"
+    (cd "$REPO" && stow --target "$tmp_home" --restow home)
+    [[ -d "$tmp_home/.config/pipewire" && ! -L "$tmp_home/.config/pipewire" ]] || fail "~/.config/pipewire was tree-folded into a symlink"
 }

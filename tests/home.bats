@@ -127,6 +127,11 @@ setup() {
     sut "$BIN/rclone-sync"
     assert_status 7
     assert_call_like "Rclone Sync failed"
+
+    # Even when notify-send itself fails (no graphical session/D-Bus), preserve rclone's exit code.
+    stub notify-send 'exit 1'
+    sut "$BIN/rclone-sync"
+    assert_status 7
 }
 
 @test "rclone-sync: does not start twice" {
