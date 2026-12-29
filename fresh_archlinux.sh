@@ -209,7 +209,7 @@ install_packages() {
 }
 
 # Links home/ into ~ the way .files and desktop link theirs: my own scripts and timers
-# (bedtime, rclone-sync), this laptop's hypr/local.lua and the shell's GPU wrapper,
+# (rclone-sync), this laptop's hypr/local.lua and the shell's GPU wrapper,
 # which have no place in the public repos.
 install_personal_home() {
     _log_info "Linking personal scripts and units..."
@@ -691,7 +691,6 @@ configure_daemons() {
         pipewire.service         # audio
         pipewire-pulse.service   # audio
         rclone-sync.timer        # my own cloud sync daemon (home/)
-        bedtime.timer            # bedtime reminder (home/)
         legion-backlight.service # undoes the firmware's panel dimming (home/)
         jolt.service             # battery history: charges and discharges
     )

@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# bedtime, rclone-sync: the personal scripts stowed from home/
+# rclone-sync, the personal script stowed from home/
 
 load helpers
 
@@ -9,76 +9,6 @@ setup() {
     stub notify-send
     # Something to back up: rclone-sync refuses to mirror an empty home.
     mkdir -p "$HOME/Documents"
-}
-
-# --- bedtime -----------------------------------------------------------------
-
-@test "bedtime 21:20: warns and leaves display alone" {
-    fake_time 21 20
-    stub brightnessctl
-    sut "$BIN/bedtime"
-    assert_status 0
-    assert_call_like "Bedtime in 10 minutes — wrap up."
-    refute_call_like "brightnessctl"
-}
-
-@test "bedtime 21:30: notifies critically without dimming display" {
-    fake_time 21 30
-    stub brightnessctl
-    sut "$BIN/bedtime"
-    assert_status 0
-    assert_call_like "Time to sleep. Save your work."
-    refute_call_like "brightnessctl"
-}
-
-@test "bedtime 23:30: quiet after the curfew window" {
-    fake_time 23 30
-    stub brightnessctl
-    sut "$BIN/bedtime"
-    assert_status 0
-    refute_call_like "notify-send"
-    refute_call_like "brightnessctl"
-}
-
-@test "bedtime: copes with 08 and 09 (not octal)" {
-    fake_time 08 09
-    sut "$BIN/bedtime"
-    assert_status 0
-}
-
-@test "bedtime set 22:00: moves the curfew and the timer's times" {
-    stub systemctl
-    sut "$BIN/bedtime" set 22:00
-    assert_status 0
-    [[ "$(cat "$HOME/.config/bedtime.conf")" == "BEDTIME=22:00" ]]
-    grep -qx 'OnCalendar=\*-\*-\* 21:45:00' "$HOME/.config/systemd/user/bedtime.timer.d/time.conf"
-    grep -qx 'OnCalendar=\*-\*-\* 22:00:00' "$HOME/.config/systemd/user/bedtime.timer.d/time.conf"
-    ! grep -q '07:00:00' "$HOME/.config/systemd/user/bedtime.timer.d/time.conf"
-    assert_call "systemctl --user restart bedtime.timer"
-
-    fake_time 21 40
-    stub brightnessctl
-    sut "$BIN/bedtime"
-    refute_call_like "brightnessctl"
-    sut "$BIN/bedtime" get
-    [[ "$output" == $'22:00\n21:30' ]]
-}
-
-@test "bedtime set: the default again leaves no override" {
-    stub systemctl
-    sut "$BIN/bedtime" set 22:00
-    sut "$BIN/bedtime" set
-    assert_status 0
-    [[ ! -e "$HOME/.config/bedtime.conf" && ! -e "$HOME/.config/systemd/user/bedtime.timer.d" ]]
-}
-
-@test "bedtime set: refuses what is not a time" {
-    stub systemctl
-    sut "$BIN/bedtime" set 25:00
-    assert_status 2
-    sut "$BIN/bedtime" set 0:10
-    assert_status 2
-    [[ ! -e "$HOME/.config/bedtime.conf" ]]
 }
 
 # --- rclone-sync -------------------------------------------------------------
