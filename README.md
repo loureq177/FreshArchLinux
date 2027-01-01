@@ -44,6 +44,8 @@ to the links of `.files` and `hal`:
 - `legion-backlight` and its service: the firmware dims the panel when the dGPU
   powers down or the platform profile changes; this writes the brightness again.
   `legion-backlight --once` does it by hand.
+- `wayvnc` and its service: a VNC server listening on the laptop's Tailscale
+  address (`tailscale ip -4`:5900), started with the Hyprland session.
 - `hypr/local.lua`: this laptop for the desktop's Hyprland config: Polish layout
   with Alt and Super swapped, the panel and the monitors at home and at work.
 - `mesa-egl` and `dgpu-run`: the session's shell keeps to the iGPU's EGL

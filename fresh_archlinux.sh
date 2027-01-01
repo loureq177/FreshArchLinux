@@ -692,6 +692,7 @@ configure_daemons() {
         pipewire-pulse.service   # audio
         rclone-sync.timer        # my own cloud sync daemon (home/)
         legion-backlight.service # undoes the firmware's panel dimming (home/)
+        wayvnc.service           # VNC server on the tailnet (home/)
         jolt.service             # battery history: charges and discharges
     )
 

@@ -48,6 +48,7 @@ APP_PKGS=(
     prusa-slicer
     speedtest-cli
     vortix
+    wayvnc
     texlive-binextra
     texlive-latexextra
     texlive-mathscience
