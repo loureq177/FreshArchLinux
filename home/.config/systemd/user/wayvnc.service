@@ -5,9 +5,10 @@ After=hyprland-session.target
 ConditionEnvironment=WAYLAND_DISPLAY
 
 [Service]
+# --gpu enables zero-copy DRM_PRIME/VAAPI H.264 hardware encoding; --max-fps=60 lifts the 30 FPS default.
 # --exit-on-disconnect + Restart=always works around wayvnc v0.10.x leaving
 # ext-image-copy-capture stuck active after the last VNC client disconnects.
-ExecStart=/usr/bin/sh -c 'exec /usr/bin/wayvnc --exit-on-disconnect "$(/usr/bin/tailscale ip -4):5900"'
+ExecStart=/usr/bin/sh -c 'exec /usr/bin/wayvnc --gpu --max-fps=60 --exit-on-disconnect "$(/usr/bin/tailscale ip -4):5900"'
 Restart=always
 RestartSec=1
 
