@@ -194,27 +194,31 @@ install_dotfiles() {
     _log_ok ".files and hal installed."
 }
 
-# The official ones, SKlauncher and kanata from home/.local/share/pkgbuilds (linked by install_personal_home).
+# The official ones plus personal PKGBUILDs from home/.local/share/pkgbuilds (linked by install_personal_home).
 install_packages() {
     _log_info "Installing all packages..."
-    local name
     source "$HAL_DIR/home/.local/lib/dotfiles/pkgbuilds.sh"
     pacman -Q sklauncher &>/dev/null || pkgbuild_install sklauncher "$(pkgbuild_latest sklauncher 2>/dev/null || true)"
     pacman -Q kanata &>/dev/null || pkgbuild_install kanata
+    pacman -Q ardia-browser &>/dev/null || command -v ardia &>/dev/null || [ -x /usr/lib/ardia/ardia ] ||
+        pkgbuild_install ardia-browser "$(pkgbuild_latest ardia-browser 2>/dev/null || true)"
+    pacman -Q zen-browser &>/dev/null || command -v zen-browser &>/dev/null ||
+        pkgbuild_install zen-browser "$(pkgbuild_latest zen-browser 2>/dev/null || true)"
     sudo pacman -S --noconfirm --needed "${SYSTEM_PKGS[@]}" "${GPU_PKGS[@]}" "${APP_PKGS[@]}" "${MISC_PKGS[@]}"
     if command -v flatpak &>/dev/null; then
+        flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
         flatpak install --user -y --or-update flathub "${FLATPAK_PKGS[@]}"
     fi
     _log_ok "All packages installed."
 }
 
 # Links home/ into ~ the way .files and desktop link theirs: my own scripts and timers
-# (rclone-sync), this laptop's hypr/local.lua and the shell's GPU wrapper,
+# (rclone-sync, cloud-drive, appimage-sync), this laptop's hypr/local.lua and the shell's GPU wrapper,
 # which have no place in the public repos.
 install_personal_home() {
     _log_info "Linking personal scripts and units..."
     # Real dirs, so stow links the files inside; systemd ignores a symlinked drop-in dir
-    mkdir -p "$HOME/.local/bin" "$HOME/.config/rclone" "$HOME/.config/systemd/user/quickshell.service.d"
+    mkdir -p "$HOME/.local/bin" "$HOME/.local/share/pkgbuilds" "$HOME/.config/rclone" "$HOME/.config/systemd/user/quickshell.service.d"
     # From here: stow reads the .stowrc of the current directory, and the desktop's
     # one leaves local.lua out
     (cd "$SCRIPT_DIR" && stow --target "$HOME" --restow home)
@@ -691,6 +695,7 @@ configure_daemons() {
         pipewire.service         # audio
         pipewire-pulse.service   # audio
         rclone-sync.timer        # my own cloud sync daemon (home/)
+        appimage-sync.path       # integrates AppImages dropped into ~/Applications via Gear Lever (home/)
         legion-backlight.service # undoes the firmware's panel dimming (home/)
         wayvnc.service           # VNC server on the tailnet (home/)
         jolt.service             # battery history: charges and discharges

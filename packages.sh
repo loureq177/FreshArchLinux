@@ -38,15 +38,26 @@ APP_PKGS=(
     audacity
     bazaar
     discord
+    flatpak
     freecad
+    fuse2
+    fuse3
+    gnome-calculator
+    gnome-clocks
     googleworkspace-cli
     jolt
     libreoffice-fresh-pl
+    loupe
     php
     pinta
     podman
     prusa-slicer
+    rclone
+    seahorse
+    showtime
+    snapshot
     speedtest-cli
+    video-trimmer
     vortix
     wayvnc
     texlive-binextra
@@ -58,7 +69,9 @@ APP_PKGS=(
 )
 
 FLATPAK_PKGS=(
+    it.mijorus.gearlever
     net.pistegamez.PekkaKana2
+    org.localsend.localsend_app
 )
 
 MISC_PKGS=(

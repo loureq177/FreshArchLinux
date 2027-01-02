@@ -119,3 +119,55 @@ setup() {
     assert_call "prime-run game --flag two words"
     assert_call "prime-env unset unset"
 }
+
+# --- cloud-drive -------------------------------------------------------------
+
+@test "cloud-drive: validates Google OAuth credentials, WebDAV URLs, aliases, and folder names" {
+    python3 - "$BIN/cloud-drive" <<'PY'
+import importlib.machinery, importlib.util, sys, tempfile
+from pathlib import Path
+from unittest import mock
+
+script = Path(sys.argv[1])
+loader = importlib.machinery.SourceFileLoader("cloud_drive", str(script))
+spec = importlib.util.spec_from_loader("cloud_drive", loader)
+cd = importlib.util.module_from_spec(spec)
+loader.exec_module(cd)
+
+assert cd.validate_google_credentials("123456-abc9xyz.apps.googleusercontent.com", "GOCSPX-secretValue123") is None
+assert cd.validate_google_credentials("bad-id", "GOCSPX-123") is not None
+assert cd.validate_google_credentials("123456-abc9xyz.apps.googleusercontent.com", "has space") is not None
+
+assert cd.nextcloud_webdav_url("cloud.example.com", "alice") == "https://cloud.example.com/remote.php/dav/files/alice/"
+assert cd.nextcloud_webdav_url("https://cloud.example.com/", "alice") == "https://cloud.example.com/remote.php/dav/files/alice/"
+assert cd.nextcloud_webdav_url("https://dav.example.com/dav/personal", "alice") == "https://dav.example.com/dav/personal/"
+
+cfg = {
+    "gdrive": {"type": "drive"},
+    "Cloud": {"type": "alias", "remote": "gdrive:Docs"},
+    "own": {"type": "drive", "client_id": "1-a.apps.googleusercontent.com", "client_secret": "GOCSPX-x"},
+}
+assert cd.base_of("Cloud", cfg) == "gdrive"
+assert cd.shared_client("Cloud", cfg) is True
+assert cd.shared_client("own", cfg) is False
+
+with tempfile.TemporaryDirectory(prefix="test-cloud-") as td:
+    root = Path(td)
+    cf = root / "google-client"
+    assert cd.own_client(cfg, cf) == ("1-a.apps.googleusercontent.com", "GOCSPX-x")
+    cd.save_client("2-b.apps.googleusercontent.com", "GOCSPX-y", cf)
+    assert cd.own_client({}, cf) == ("2-b.apps.googleusercontent.com", "GOCSPX-y")
+    assert (cf.stat().st_mode & 0o777) == 0o600
+
+    (root / "Occupied").mkdir()
+    (root / "Occupied/file.txt").write_text("hi", encoding="utf-8")
+    (root / "Empty").mkdir()
+    (root / "RegularFile").write_text("hi", encoding="utf-8")
+    with mock.patch.object(cd, "systemctl", return_value=False):
+        assert cd.bad_name("bad name", {}, root) is not None
+        assert cd.bad_name("Occupied", {}, root) is not None
+        assert cd.bad_name("RegularFile", {}, root) is not None
+        assert cd.bad_name("Empty", {}, root) is None
+        assert cd.bad_name("GoogleDrive", {}, root) is None
+PY
+}

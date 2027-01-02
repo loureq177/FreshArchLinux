@@ -37,11 +37,13 @@ load helpers
 }
 
 @test "every unit fresh_archlinux.sh enables from home/ exists there, and the other way round" {
-    local unit
-    for unit in "$REPO"/home/.config/systemd/user/*.timer; do
+    local unit base
+    for unit in "$REPO"/home/.config/systemd/user/*.{timer,path}; do
+        [[ -f "$unit" ]] || continue
         grep -q "${unit##*/}" "$REPO/fresh_archlinux.sh" || fail "${unit##*/} is never enabled"
-        [[ -f "${unit%.timer}.service" ]] || fail "no service for ${unit##*/}"
-        script="$(sed -n 's|^ExecStart=%h/.local/bin/||p' "${unit%.timer}.service")"
+        base="${unit%.*}"
+        [[ -f "${base}.service" ]] || fail "no service for ${unit##*/}"
+        script="$(sed -n 's|^ExecStart=%h/.local/bin/||p' "${base}.service")"
         [[ -x "$REPO/home/.local/bin/$script" ]] || fail "${unit##*/} runs '$script', which is not in home/.local/bin"
     done
 }
@@ -62,10 +64,11 @@ load helpers
     [[ "$output" == *"config ok"* ]] || fail "$output"
 }
 
-@test "stow links home without folding ~/.config/pipewire into a repo symlink" {
+@test "stow links home without folding ~/.config/pipewire or ~/.local/share/pkgbuilds into a repo symlink" {
     need stow
     local tmp_home="$BATS_TEST_TMPDIR/home"
-    mkdir -p "$tmp_home/.local/bin" "$tmp_home/.config/rclone" "$tmp_home/.config/systemd/user/quickshell.service.d"
+    mkdir -p "$tmp_home/.local/bin" "$tmp_home/.local/share/pkgbuilds" "$tmp_home/.config/rclone" "$tmp_home/.config/systemd/user/quickshell.service.d"
     (cd "$REPO" && stow --target "$tmp_home" --restow home)
     [[ -d "$tmp_home/.config/pipewire" && ! -L "$tmp_home/.config/pipewire" ]] || fail "~/.config/pipewire was tree-folded into a symlink"
+    [[ -d "$tmp_home/.local/share/pkgbuilds" && ! -L "$tmp_home/.local/share/pkgbuilds" ]] || fail "~/.local/share/pkgbuilds was tree-folded into a symlink"
 }
