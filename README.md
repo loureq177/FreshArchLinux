@@ -15,8 +15,10 @@ It is the private part of my setup. The public parts are
 ## Features
 
 - **Installations:** enables `multilib`, clones `.files` and `hal` and runs
-  their installers, links `home/` into `~`, then installs `packages.sh`,
-  SKlauncher and kanata from `home/.local/share/pkgbuilds` (no AUR).
+  their installers, links `home/` into `~`, then installs `packages.sh`
+  (including Flatpaks like LocalSend and Gear Lever) and personal PKGBUILDs
+  (`ardia-browser`, `zen-browser`, `sklauncher`, `kanata`) from
+  `home/.local/share/pkgbuilds` (no AUR).
 - **Fixes:** Kernel parameters for Lenovo Legion touchpads and NVIDIA/AMD hybrid brightness.
 - **Optimizations:** Kernel boot parameters, a slim `mkinitcpio` (with `vfat`
   inside, so `/boot` does not stall the boot, `nvme` loaded by name, and its
@@ -41,6 +43,11 @@ to the links of `.files` and `hal`:
   and remote can be overridden in `~/.config/rclone/backup.conf` (see
   `backup.conf.example`). It refuses to run when the source is empty, because a
   mirror of an unmounted home would empty the backup.
+- `cloud-drive` and `cloud-drive@.service`: mounts cloud storage remotes
+  (Google Drive, OneDrive, Dropbox, Nextcloud/WebDAV, Proton Drive, pCloud, or
+  any `rclone` backend) as `~/Folder` via `rclone mount` and `fuse3`.
+- `appimage-sync` and `appimage-sync.path`: watches `~/Applications` and
+  integrates dropped `.AppImage` files via Gear Lever.
 - `legion-backlight` and its service: the firmware dims the panel when the dGPU
   powers down or the platform profile changes; this writes the brightness again.
   `legion-backlight --once` does it by hand.
