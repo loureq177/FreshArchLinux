@@ -171,3 +171,10 @@ with tempfile.TemporaryDirectory(prefix="test-cloud-") as td:
         assert cd.bad_name("GoogleDrive", {}, root) is None
 PY
 }
+
+@test "wayvnc.service enables GPU VAAPI encoding and 60 FPS cap" {
+    local unit="$REPO/home/.config/systemd/user/wayvnc.service"
+    grep -qF -- "--gpu" "$unit"
+    grep -qF -- "--max-fps=60" "$unit"
+    grep -qF -- "--exit-on-disconnect" "$unit"
+}
